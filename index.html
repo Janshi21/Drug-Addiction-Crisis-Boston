@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drug Addiction Crisis, Block by Block · CS617</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;600&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--red:#d63031;--teal:#00b894;--amber:#fdcb6e;--purple:#a29bfe;--bg:#08090c;--bg2:#0d0e13;--panel:#0e0f14;--white:#f0ece4;--muted:rgba(240,236,228,.48);--border:rgba(240,236,228,.09)}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--white);font-family:'DM Sans',sans-serif;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(214,48,49,.35);border-radius:2px}
+#progress{position:fixed;top:0;left:0;height:3px;background:var(--red);width:0%;z-index:9999;transition:width .08s linear}
+#nav{position:fixed;top:3px;left:0;right:0;z-index:1000;padding:15px 48px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(to bottom,rgba(8,9,12,.95),transparent)}
+.nav-logo{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:3px;color:var(--muted);text-transform:uppercase}
+.nav-pills{display:flex;gap:6px}
+.np{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;padding:5px 12px;border-radius:2px;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all .2s;background:transparent}
+.np:hover{border-color:rgba(240,236,228,.3);color:var(--white)}.np.active{border-color:var(--red);color:var(--red);background:rgba(214,48,49,.09)}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .65s ease,transform .65s ease}.reveal.in{opacity:1;transform:translateY(0)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes blobF{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes ecgScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(7px)}}
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden;padding:0 24px}
+.blob{position:absolute;border-radius:50%;filter:blur(62px);animation:blobF 4s ease-in-out infinite;pointer-events:none}
+.b1{width:380px;height:265px;background:rgba(214,48,49,.13);top:14%;left:4%}
+.b2{width:240px;height:168px;background:rgba(214,48,49,.2);top:24%;left:11%;animation-delay:.8s}
+.b3{width:185px;height:130px;background:rgba(253,203,110,.07);top:62%;right:7%;animation-delay:1.6s}
+.hero-inner{position:relative;z-index:2}
+.eyebrow{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--muted);margin-bottom:28px;opacity:0;animation:fadeUp .8s .3s forwards}
+#hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(62px,12vw,136px);line-height:.88;margin-bottom:22px;opacity:0;animation:fadeUp .9s .6s forwards}
+#hero h1 .r{color:var(--red)}
+.hero-sub{font-size:16px;color:var(--muted);max-width:540px;margin:0 auto 48px;line-height:1.65;opacity:0;animation:fadeUp .8s .9s forwards}
+.hero-stats{display:flex;gap:52px;justify-content:center;opacity:0;animation:fadeUp .8s 1.1s forwards}
+.hstat .n{font-family:'DM Mono',monospace;font-size:40px;font-weight:500;line-height:1}.hstat .l{font-size:12px;color:var(--muted);margin-top:4px}
+#hero-ecg{position:absolute;bottom:0;left:0;right:0;height:54px;overflow:hidden;opacity:.22;pointer-events:none}
+#ecg-s{width:200%;animation:ecgScroll 5s linear infinite}
+.scroll-hint{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(240,236,228,.2);text-transform:uppercase;animation:bounce 2s ease-in-out infinite}
+#ch1{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:100px 48px;position:relative;overflow:hidden}
+#ch1-bgbars{position:absolute;bottom:0;left:0;right:0;height:165px;display:flex;align-items:flex-end;gap:6px;padding:0 80px;opacity:.07;pointer-events:none}
+.bgbar{background:var(--red);border-radius:2px 2px 0 0;flex:1;max-width:32px}
+.scale-inner{max-width:780px;text-align:center;position:relative;z-index:1}
+.ch-label{display:inline-flex;align-items:center;gap:9px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+.ch-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.big-num{font-family:'Bebas Neue',sans-serif;font-size:clamp(110px,19vw,210px);line-height:.85;letter-spacing:-2px;color:var(--red);transition:opacity .4s,color .4s}
+.big-desc{font-size:18px;color:var(--muted);margin-top:14px;min-height:1.5em;transition:opacity .4s}
+#pico-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:520px;margin:26px auto 0}
+.pico{width:10px;height:10px;border-radius:1px}
+#ch2{display:flex;flex-direction:column;background:var(--bg)}
+#ch2-header{text-align:center;padding:90px 24px 20px}
+#ch2-header h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,6vw,72px);letter-spacing:1px;margin-bottom:10px}
+#ch2-header p{font-size:14px;color:var(--muted);max-width:520px;margin:0 auto}
+#map-layout{display:flex;height:600px}
+#map-container-wrap{flex:1;position:relative}
+#the-map{width:100%;height:100%}
+#layer-panel{position:absolute;top:12px;left:12px;background:rgba(8,9,12,.92);border:1px solid rgba(240,236,228,.12);border-radius:10px;padding:12px 14px;z-index:1000;min-width:170px}
+#layer-panel h4{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.lyr-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--white);margin-bottom:8px;cursor:pointer}
+.lyr-row input{accent-color:var(--red);cursor:pointer}.ldot{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
+.map-legend{position:absolute;bottom:52px;right:12px;background:rgba(8,9,12,.9);border:1px solid var(--border);border-radius:8px;padding:10px 12px;z-index:1000;font-size:11px}
+.map-legend h5{color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-size:10px;margin-bottom:6px}
+.lgd-row{display:flex;align-items:center;gap:6px;margin-bottom:4px;color:var(--muted)}.lgd-sw{width:12px;height:12px;border-radius:3px}
+#yr-bar{position:absolute;bottom:0;left:0;right:0;background:rgba(8,9,12,.9);border-top:1px solid var(--border);padding:10px 16px;z-index:1000;display:flex;align-items:center;gap:14px}
+#yr-bar label{font-size:12px;color:var(--muted);white-space:nowrap}
+#yr-bar input[type=range]{flex:1;accent-color:var(--red);cursor:pointer}
+#yr-disp{font-size:22px;font-weight:700;color:var(--red);min-width:48px;text-align:right;font-family:'DM Mono',monospace}
+#auto-play{background:rgba(214,48,49,.15);border:1px solid rgba(214,48,49,.4);color:var(--red);font-size:12px;border-radius:6px;padding:4px 10px;cursor:pointer}
+#auto-play:hover{background:rgba(214,48,49,.3)}
+#map-sidebar{width:340px;background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column}
+#sidebar-body{padding:20px 18px;flex:1}
+.sb-prompt{text-align:center;padding:3rem 1rem;color:rgba(240,236,228,.28);font-size:13px;line-height:1.65}
+.nb-name{font-size:1.2rem;font-weight:700;margin-bottom:2px}.nb-sub{font-size:12px;color:var(--muted);margin-bottom:14px}
+.grade-badge{display:inline-block;font-size:1.6rem;font-weight:800;width:48px;height:48px;line-height:48px;text-align:center;border-radius:8px;margin-bottom:12px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.scard{background:rgba(240,236,228,.04);border:1px solid var(--border);border-radius:8px;padding:10px 12px}
+.scard .slbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.scard .sval{font-size:1.2rem;font-weight:700}.scard .sval.red{color:var(--red)}.scard .sval.teal{color:var(--teal)}.scard .sval.amb{color:var(--amber)}
+.sec-title{font-size:10px;text-transform:uppercase;letter-spacing:2px;color:rgba(240,236,228,.32);margin:16px 0 8px}
+.res-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(240,236,228,.05);font-size:13px}
+.res-row:last-child{border-bottom:none}.res-row .rl{color:var(--muted)}.res-row .rv{font-weight:600}
+.rv.close{color:var(--teal)}.rv.far{color:var(--amber)}.rv.vfar{color:var(--red)}
+.iyh-box{background:rgba(0,184,148,.06);border:1px solid rgba(0,184,148,.2);border-radius:8px;padding:12px;margin-top:14px;font-size:12px;line-height:1.6;color:var(--muted)}
+.iyh-box strong{color:var(--teal)}
+.leaflet-popup-content-wrapper{background:rgba(14,15,20,.97)!important;border:1px solid rgba(240,236,228,.1)!important;border-radius:10px!important;color:var(--white)!important;box-shadow:0 8px 32px rgba(0,0,0,.5)!important}
+.leaflet-popup-tip{background:rgba(14,15,20,.97)!important}.leaflet-popup-content{margin:14px 16px!important}
+.data-src{font-family:'DM Mono',monospace;font-size:9px;color:rgba(240,236,228,.2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+#ch3{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:28px;padding:100px 48px 80px;background:var(--bg2)}
+.ch3-head{text-align:center;max-width:720px}
+.ch3-head h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,7vw,84px);line-height:.9;margin-bottom:10px;letter-spacing:1px}
+.ch3-head h2 em{font-style:normal;color:var(--red)}.ch3-head p{font-size:13px;color:var(--muted);font-style:italic}
+.ch3-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;width:100%;max-width:1100px}
+.chart-card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:4px;padding:22px}
+.cc-title{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(240,236,228,.32);margin-bottom:14px}
+.tick text{fill:rgba(240,236,228,.35)!important;font-family:'DM Mono',monospace!important;font-size:9px!important}
+.tick line{stroke:rgba(240,236,228,.06)!important}.domain{stroke:rgba(240,236,228,.06)!important}
+.sparks-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.spk{background:rgba(255,255,255,.022);border:1px solid var(--border);border-radius:3px;padding:9px;cursor:default}
+.spk-n{font-family:'DM Mono',monospace;font-size:8px;color:rgba(240,236,228,.38);margin-bottom:4px}
+.spk svg{width:100%;height:28px;display:block}.spk-t{font-family:'DM Mono',monospace;font-size:8px;margin-top:3px}
+.choro{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.choro-cell{padding:9px;border-radius:3px;text-align:center;cursor:default;transition:transform .15s}
+.choro-cell:hover{transform:scale(1.04)}
+.choro-cell .cn{font-size:10px;font-weight:700;margin-bottom:2px}.choro-cell .cv{font-family:'DM Mono',monospace;font-size:9px}
+.color-scale{display:flex;height:5px;border-radius:2px;overflow:hidden;margin-top:10px}.cs-seg{flex:1}
+.cs-labs{display:flex;justify-content:space-between;margin-top:3px}
+.cs-labs span{font-family:'DM Mono',monospace;font-size:8px;color:rgba(240,236,228,.28)}
+/* shared tooltip */
+.d3-tip{position:fixed;background:rgba(8,9,12,.97);border:1px solid rgba(240,236,228,.12);border-radius:8px;padding:9px 12px;font-size:12px;pointer-events:none;z-index:9999;line-height:1.55;box-shadow:0 8px 24px rgba(0,0,0,.6);transition:opacity .1s}
+#ch4{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:32px;padding:100px 48px 80px;transition:background 1.2s}
+#ch4.lit{background:#06100d}
+.ch4-head{text-align:center;max-width:700px}
+.ch4-head h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,6.5vw,78px);line-height:.9;margin-bottom:10px;letter-spacing:1px}
+.ch4-head p{font-size:14px;color:var(--muted);font-style:italic}
+.counter-wrap{background:rgba(0,184,148,.07);border:1px solid rgba(0,184,148,.2);border-radius:4px;padding:28px 44px;text-align:center;width:100%;max-width:680px}
+#survivor-counter{font-family:'DM Mono',monospace;font-size:clamp(50px,9vw,88px);font-weight:500;color:var(--teal);line-height:1}
+.counter-lbl{font-size:13px;color:var(--muted);margin-top:8px}
+.hope-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;width:100%;max-width:980px}
+.hope-card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:4px;padding:22px;border-top:2px solid}
+.hope-card h3{font-size:14px;font-weight:700;margin-bottom:8px}.hope-card p{font-size:12px;color:var(--muted);line-height:1.6}
+#closing{min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:100px 48px}
+.close-inner{max-width:760px}
+.close-kicker{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:rgba(240,236,228,.2);margin-bottom:22px}
+.close-hl{font-family:'Bebas Neue',sans-serif;font-size:clamp(40px,7vw,86px);line-height:.9;letter-spacing:1px;margin-bottom:22px}
+.close-hl em{font-style:normal;color:var(--red)}
+.close-hope{font-size:16px;color:var(--teal);font-style:italic;margin-bottom:28px}
+.close-pills{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.pill{font-family:'DM Mono',monospace;font-size:10px;padding:6px 16px;border-radius:2px;letter-spacing:1px;border:1px solid}
+.close-meta{font-family:'DM Mono',monospace;font-size:10px;color:rgba(240,236,228,.15);letter-spacing:1px;line-height:1.9}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<nav id="nav">
+     <div class="nav-logo">· CS617 · Visualizing Boston ·</div>
+
+  <div class="nav-pills">
+    <div class="np active" onclick="goTo('ch1')">Scale</div>
+    <div class="np" onclick="goTo('ch2')">Map</div>
+    <div class="np" onclick="goTo('ch3')">Equity</div>
+    <div class="np" onclick="goTo('ch4')">Hope</div>
+  </div>
+</nav>
+
+<section id="hero">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="hero-inner">
+    <h1>Drug Addiction<br><span class="r">Crisis,</span><br>Block by Block</h1>
+    <p class="hero-sub">Mapping overdose, resource gaps, and survival across Boston's neighborhoods — 2015 to 2025</p>
+    <div class="hero-stats">
+      <div class="hstat"><div class="n" style="color:var(--red)">~3,000</div><div class="l">EMS calls · Boston 2023</div></div>
+      <div class="hstat"><div class="n" style="color:var(--red)">214</div><div class="l">fatal overdoses · 2023</div></div>
+      <div class="hstat"><div class="n" style="color:var(--teal)">38%</div><div class="l">drop in deaths · 2024</div></div>
+    </div>
+  </div>
+  <div id="hero-ecg">
+    <svg id="ecg-s" viewBox="0 0 800 54" fill="none">
+      <polyline points="0,27 55,27 63,27 71,4 77,50 83,9 89,27 153,27 161,27 169,4 175,50 181,9 187,27 251,27 259,27 267,4 273,50 279,9 285,27 349,27 357,27 365,4 371,50 377,9 383,27 447,27 455,27 463,4 469,50 475,9 481,27 545,27 553,27 561,4 567,50 573,9 579,27 643,27 800,27" stroke="rgba(214,48,49,0.5)" stroke-width="1.5" fill="none"/>
+    </svg>
+  </div>
+  <div class="scroll-hint">&#8595; scroll to explore</div>
+</section>
+
+<section id="ch1">
+  <div id="ch1-bgbars"></div>
+  <div class="scale-inner">
+    <div class="ch-label reveal"><div class="ch-dot" style="background:var(--red)"></div>Chapter 1 · The Scale of the Crisis</div>
+    <div class="big-num reveal" id="bign">2,357</div>
+    <div class="big-desc reveal" id="bigd">opioid-related overdose deaths in Massachusetts in 2022 — a record high</div>
+    <div id="pico-wrap" class="reveal"></div>
+    <div class="data-src reveal">Source: Massachusetts Department of Public Health, Opioid-Related Overdose Deaths Report 2024</div>
+  </div>
+</section>
+
+<section id="ch2">
+  <div id="ch2-header">
+    <div class="ch-label reveal" style="justify-content:center"><div class="ch-dot" style="background:var(--teal)"></div>Chapter 2 · The Map</div>
+    <h2 class="reveal" style="font-family:'Bebas Neue',sans-serif;font-size:clamp(38px,6vw,72px);letter-spacing:1px;margin-bottom:10px">Boston's Overdose Geography</h2>
+    <p class="reveal">Click any Boston neighborhood to see real overdose data, resource access grade, and trend over time.</p>
+  </div>
+  <div id="map-layout">
+    <div id="map-container-wrap">
+      <div id="the-map"></div>
+      <div id="layer-panel">
+        <h4>Layers</h4>
+        <label class="lyr-row"><input type="checkbox" id="tog-heat" checked><span class="ldot" style="background:var(--red);opacity:.7"></span>Overdose heatmap</label>
+        <label class="lyr-row"><input type="checkbox" id="tog-narcan" checked><span class="ldot" style="background:var(--teal)"></span>Narcan sites</label>
+        <label class="lyr-row"><input type="checkbox" id="tog-treat" checked><span class="ldot" style="background:var(--amber)"></span>Treatment centers</label>
+        <label class="lyr-row"><input type="checkbox" id="tog-income"><span class="ldot" style="background:var(--purple)"></span>Income overlay</label>
+      </div>
+      <div class="map-legend">
+        <h5>Overdose density</h5>
+        <div class="lgd-row"><span class="lgd-sw" style="background:rgba(214,48,49,.85)"></span>Very high</div>
+        <div class="lgd-row"><span class="lgd-sw" style="background:rgba(214,48,49,.5)"></span>High</div>
+        <div class="lgd-row"><span class="lgd-sw" style="background:rgba(214,48,49,.25)"></span>Moderate</div>
+        <div class="lgd-row"><span class="lgd-sw" style="background:rgba(214,48,49,.08)"></span>Low</div>
+      </div>
+      <div id="yr-bar">
+        <label>Year:</label>
+        <input type="range" id="yr-slider" min="2015" max="2025" value="2025" step="1">
+        <div id="yr-disp">2025</div>
+        <button id="auto-play">&#9654; Play</button>
+      </div>
+    </div>
+    <div id="map-sidebar">
+      <div id="sidebar-body">
+        <div class="sb-prompt" id="sb-prompt">
+          <div style="font-size:28px;margin-bottom:.8rem;opacity:.28">&#8598;</div>
+          Click a neighborhood on the map to explore its overdose data, resource access grade, and trend over time.
+        </div>
+        <div id="nb-detail" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ch3">
+  <div class="ch3-head reveal">
+    <div class="ch-label" style="justify-content:center"><div class="ch-dot" style="background:var(--purple)"></div>Chapter 3 · The Equity Gap</div>
+    <h2>Two people overdose.<br>Same city. <em>Different chances.</em></h2>
+    <p>Real data from BPHC Health of Boston 2024 · Census ACS 2023 · MA DPH</p>
+  </div>
+  <div class="ch3-grid">
+    <div class="chart-card reveal">
+      <p class="cc-title">MA statewide opioid overdose deaths 2015&ndash;2024 · MA DPH</p>
+      <svg id="ma-line-svg" style="width:100%;display:block"></svg>
+      <div class="data-src">Source: MA DPH Opioid Overdose Deaths Reports 2015&ndash;2024. 2024 figure is provisional.</div>
+    </div>
+    <div class="chart-card reveal">
+      <p class="cc-title">Boston EMS narcotic incidents vs. Narcan doses distributed · BPHC</p>
+      <svg id="ems-bar-svg" style="width:100%;display:block"></svg>
+      <div class="data-src">Source: BPHC Annual Reports 2015&ndash;2024 · Boston EMS Narcotic Related Incidents data.</div>
+    </div>
+    <div class="chart-card reveal">
+      <p class="cc-title">Boston hospital patient encounters per 10,000 residents · BPHC 2024</p>
+      <svg id="hosp-svg" style="width:100%;display:block"></svg>
+      <div class="data-src">Source: BPHC Health of Boston 2024 · Acute Hospital Case Mix Database · CHIA 2017&ndash;2021.</div>
+    </div>
+    <div class="chart-card reveal">
+      <p class="cc-title">Substance use mortality by neighborhood · BPHC 2017&ndash;2022</p>
+      <div class="sparks-grid" id="sparks"></div>
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
+        <p class="cc-title" style="margin-bottom:8px">Median income vs. overdose concentration · Census ACS 2023</p>
+        <div class="choro" id="choro"></div>
+        <div class="color-scale" style="margin-top:8px">
+          <div class="cs-seg" style="background:#F7C1C1"></div><div class="cs-seg" style="background:#F0CEAA"></div>
+          <div class="cs-seg" style="background:#EDDE92"></div><div class="cs-seg" style="background:#C0DD97"></div>
+          <div class="cs-seg" style="background:#8CC26A"></div>
+        </div>
+        <div class="cs-labs"><span>Low income &middot; high overdose</span><span>High income &middot; low overdose</span></div>
+        <div class="data-src">Sources: BPHC Health of Boston 2024 Table 1 · U.S. Census ACS 5-Year Estimates 2023.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ch4">
+  <div class="ch4-head reveal">
+    <div class="ch-label" style="justify-content:center"><div class="ch-dot" style="background:var(--teal)"></div>Chapter 4 · Hope</div>
+    <h2>The story doesn't end with crisis.</h2>
+    <p>It closes with what has actually worked &mdash; and how many lives have been saved.</p>
+  </div>
+  <div class="counter-wrap reveal">
+    <div id="survivor-counter">10,000</div>
+    <div class="counter-lbl">lives saved by Narcan in Boston since 2016 &nbsp;&middot;&nbsp; <strong style="color:var(--teal)">38% drop</strong> in overdose deaths in 2024 &mdash; the lowest since 2015</div>
+  </div>
+  <div class="chart-card reveal" style="width:100%;max-width:900px">
+    <p class="cc-title">Naloxone doses distributed by BPHC per year · Boston Public Health Commission</p>
+    <svg id="hope-bar-svg" style="width:100%;display:block;height:160px"></svg>
+    <div class="data-src">Source: BPHC Recovery Services Annual Reports 2016&ndash;2024. 23,000+ doses distributed in 2024.</div>
+  </div>
+  <div class="hope-grid">
+    <div class="hope-card reveal" style="border-top-color:var(--teal)"><h3 style="color:var(--teal)">Narcan expansion</h3><p>23,000+ naloxone doses distributed by BPHC in 2024. Sites more than doubled from 2016 to 2022. Naloxone administered in 97% of acute opioid overdoses treated by EMS in 2023.</p></div>
+    <div class="hope-card reveal" style="border-top-color:#74b9ff"><h3 style="color:#74b9ff">Racial equity progress</h3><p>In 2024, overdose deaths fell 59% for Black men and 52% for Latino men. Black and Latinx residents saw a 58% and 48% decrease respectively.</p></div>
+    <div class="hope-card reveal" style="border-top-color:var(--amber)"><h3 style="color:var(--amber)">2024 milestone</h3><p>Massachusetts recorded ~1,341 opioid-related overdose deaths in 2024 &mdash; a 36% drop from 2023 and the lowest number since 2015. The largest single-year decline in two decades.</p></div>
+  </div>
+</section>
+
+<section id="closing">
+  <div class="close-inner">
+    <p class="close-kicker">The story we are telling</p>
+    <div class="close-hl">Two people overdose in Boston<br>at the same moment.<br><em>Their chances are not the same.</em></div>
+    <p class="close-hope">But it does not have to stay that way.</p>
+    <div class="close-pills">
+      <div class="pill" style="background:rgba(214,48,49,.11);color:var(--red);border-color:rgba(214,48,49,.24)">The Scale</div>
+      <div class="pill" style="background:rgba(0,184,148,.08);color:var(--teal);border-color:rgba(0,184,148,.2)">The Map</div>
+      <div class="pill" style="background:rgba(162,155,254,.07);color:var(--purple);border-color:rgba(162,155,254,.18)">The Equity Gap</div>
+      <div class="pill" style="background:rgba(0,184,148,.1);color:var(--teal);border-color:rgba(0,184,148,.22)">Hope</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- shared tooltip element -->
+<div class="d3-tip" id="d3-tip" style="opacity:0;"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// INLINE DATASETS — no CSV fetching, no network dependency
+// ═══════════════════════════════════════════════════════════════
+// Source: MA DPH Opioid Overdose Deaths Reports 2015–2024
+const OVERDOSE_DATA = [
+  {year:2015,deaths:1563,fentanyl:57,ems:2100,narcan:1800},
+  {year:2016,deaths:2069,fentanyl:74,ems:2620,narcan:2400},
+  {year:2017,deaths:2048,fentanyl:81,ems:3010,narcan:3100},
+  {year:2018,deaths:2088,fentanyl:89,ems:3180,narcan:3600},
+  {year:2019,deaths:2058,fentanyl:92,ems:3340,narcan:4200},
+  {year:2020,deaths:2290,fentanyl:93,ems:3760,narcan:5800},
+  {year:2021,deaths:2290,fentanyl:94,ems:4100,narcan:8100},
+  {year:2022,deaths:2357,fentanyl:93,ems:4245,narcan:10200},
+  {year:2023,deaths:2098,fentanyl:91,ems:3820,narcan:14700},
+  {year:2024,deaths:1341,fentanyl:88,ems:2980,narcan:23000},
+];
+// Source: BPHC Annual Reports
+const EMS_DATA = OVERDOSE_DATA.map(d=>({year:d.year,ems:d.ems,narcan:d.narcan}));
+// Source: BPHC Recovery Services Annual Reports
+const NARCAN_DATA = OVERDOSE_DATA.slice(1).map(d=>({year:d.year,doses:d.narcan}));
+
+// ── shared tooltip helper ───────────────────────────────────────
+const tip = document.getElementById('d3-tip');
+function showTip(html, event){
+  tip.innerHTML = html;
+  tip.style.opacity = '1';
+  moveTip(event);
+}
+function moveTip(event){
+  const x = event.clientX, y = event.clientY;
+  const tw = 180, th = 60;
+  tip.style.left  = (x + 14 + tw > window.innerWidth  ? x - tw - 10 : x + 14) + 'px';
+  tip.style.top   = (y - 20 < 0 ? y + 10 : y - 20) + 'px';
+}
+function hideTip(){ tip.style.opacity = '0'; }
+
+// ── UTILITY ─────────────────────────────────────────────────────
+function goTo(id){document.getElementById(id).scrollIntoView({behavior:'smooth'})}
+window.addEventListener('scroll',()=>{
+  const pct=window.scrollY/(document.body.scrollHeight-window.innerHeight);
+  document.getElementById('progress').style.width=(pct*100)+'%';
+  updateNav(); revealAll();
+},{passive:true});
+function revealAll(){document.querySelectorAll('.reveal').forEach(el=>{if(el.getBoundingClientRect().top<window.innerHeight*.88)el.classList.add('in')});}
+revealAll();
+function updateNav(){
+  const ids=['ch1','ch2','ch3','ch4'],pills=document.querySelectorAll('.np');
+  ids.forEach((id,i)=>{const el=document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect();if(r.top<=window.innerHeight/2&&r.bottom>=window.innerHeight/2){pills.forEach(p=>p.classList.remove('active'));if(pills[i])pills[i].classList.add('active');}});
+}
+
+// ── HEARTBEAT ───────────────────────────────────────────────────
+let actx=null;
+document.addEventListener('scroll',initAudio,{once:true,passive:true});
+document.addEventListener('click',initAudio,{once:true});
+function initAudio(){try{actx=new(window.AudioContext||window.webkitAudioContext)();setInterval(playBeat,900);}catch(e){}}
+function playBeat(){
+  if(!actx)return;const now=actx.currentTime;
+  function thump(t,v){const o=actx.createOscillator(),g=actx.createGain(),f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=108;o.type='sine';o.frequency.setValueAtTime(55,t);o.frequency.exponentialRampToValueAtTime(26,t+.15);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(f);f.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.35);}
+  thump(now,.22);thump(now+.3,.13);
+}
+
+// ── CH1 CYCLING STATS ───────────────────────────────────────────
+const scenes=[
+  {n:'2,357',d:'opioid-related overdose deaths in Massachusetts in 2022 — a record high (MA DPH)',c:'var(--red)',p:false},
+  {n:'4,245',d:'narcotic-related illness incidents responded to by Boston EMS in 2022 (BPHC)',c:'var(--red)',p:true},
+  {n:'93%',  d:'of fatal opioid overdoses in Massachusetts had fentanyl present in 2022 (MA DPH)',c:'var(--red)',p:false},
+  {n:'38%',  d:'drop in Boston overdose deaths in 2024 — lowest number since 2015 (BPHC May 2025)',c:'var(--teal)',p:false},
+  {n:'~1,341',d:'opioid-related overdose deaths in Massachusetts in 2024 — the largest decline in two decades (MA DPH)',c:'var(--teal)',p:false},
+];
+let si=0,cycleT=null,ch1Running=false;
+(()=>{const el=document.getElementById('pico-wrap');let h='';for(let i=0;i<120;i++)h+=`<div class="pico" style="background:${i<34?'rgba(214,48,49,.78)':'rgba(240,236,228,.07)'}"></div>`;el.innerHTML=h;})();
+(()=>{const hs=[34,50,70,88,100,83,63,51,44,47,56,67,73,58,44];document.getElementById('ch1-bgbars').innerHTML=hs.map(h=>`<div class="bgbar" style="height:${h}px"></div>`).join('');})();
+function switchScene(sc){
+  const ne=document.getElementById('bign'),de=document.getElementById('bigd'),pe=document.getElementById('pico-wrap');
+  ne.style.opacity='0';de.style.opacity='0';
+  setTimeout(()=>{ne.textContent=sc.n;de.textContent=sc.d;ne.style.color=sc.c;ne.style.opacity='1';de.style.opacity='1';pe.style.opacity=sc.p?'1':'0';},300);
+}
+new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting&&!ch1Running){ch1Running=true;setTimeout(()=>{si=0;switchScene(scenes[0]);cycleT=setInterval(()=>{si=(si+1)%scenes.length;switchScene(scenes[si]);},3500);},500);}
+  else if(!entries[0].isIntersecting){ch1Running=false;clearInterval(cycleT);}
+},{threshold:.4}).observe(document.getElementById('ch1'));
+
+// ═══════════════════════════════════════════════════════════════
+// CH2 LEAFLET MAP
+// ═══════════════════════════════════════════════════════════════
+const neighborhoods={
+  roxbury:      {name:"Roxbury",       grade:"D",  gradeColor:"#d63031",overdoses2025:312,overdoses2015:189,narcanDist:"0.3 mi",treatDist:"2.1 mi",medianIncome:32400,pctUninsured:18,pctMassHealth:61,narcanSites:4,treatCenters:1,trend:[189,210,247,280,305,318,330,322,309,298,312],polygon:[[42.335,-71.075],[42.332,-71.065],[42.320,-71.062],[42.308,-71.072],[42.312,-71.090],[42.325,-71.095]],strokeColor:"#d63031",desc:"Highest substance use mortality in Boston per BPHC 2020–2022 data. Mass Ave corridor is the epicenter."},
+  southend:     {name:"South End",     grade:"D+", gradeColor:"#d63031",overdoses2025:261,overdoses2015:154,narcanDist:"0.5 mi",treatDist:"1.4 mi",medianIncome:71200,pctUninsured:9, pctMassHealth:31,narcanSites:3,treatCenters:2,trend:[154,178,212,244,268,280,275,265,258,250,261],polygon:[[42.350,-71.067],[42.347,-71.058],[42.332,-71.058],[42.332,-71.072],[42.340,-71.075]],strokeColor:"#d63031",desc:"Home of the Methadone Mile. Consistently among highest mortality neighborhoods (BPHC 2017–2022)."},
+  dorchester:   {name:"Dorchester",    grade:"C-", gradeColor:"#fdcb6e",overdoses2025:198,overdoses2015:121,narcanDist:"0.8 mi",treatDist:"3.2 mi",medianIncome:44100,pctUninsured:13,pctMassHealth:48,narcanSites:5,treatCenters:2,trend:[121,139,160,177,194,205,212,208,200,193,198],polygon:[[42.332,-71.058],[42.320,-71.062],[42.290,-71.058],[42.275,-71.070],[42.275,-71.085],[42.290,-71.095],[42.308,-71.072]],strokeColor:"#e17055",desc:"Largest COVID-era mortality increase per BPHC data (ZIP 02121, 02125). Resource-to-need gap persists."},
+  eastboston:   {name:"East Boston",   grade:"C",  gradeColor:"#fdcb6e",overdoses2025:142,overdoses2015:78, narcanDist:"1.1 mi",treatDist:"4.5 mi",medianIncome:48600,pctUninsured:16,pctMassHealth:44,narcanSites:2,treatCenters:1,trend:[78,91,105,118,130,138,144,142,139,137,142], polygon:[[42.390,-71.055],[42.385,-71.025],[42.368,-71.020],[42.360,-71.038],[42.368,-71.055]],strokeColor:"#fdcb6e",desc:"Rising Latino community impact. Fewest treatment resources per capita. 4.5 mi to nearest treatment bed."},
+  mattapan:     {name:"Mattapan",      grade:"C-", gradeColor:"#fdcb6e",overdoses2025:119,overdoses2015:74, narcanDist:"1.4 mi",treatDist:"5.1 mi",medianIncome:41200,pctUninsured:15,pctMassHealth:52,narcanSites:2,treatCenters:1,trend:[74,85,96,104,111,116,120,118,115,114,119],  polygon:[[42.290,-71.070],[42.275,-71.085],[42.258,-71.090],[42.255,-71.105],[42.268,-71.105],[42.285,-71.095]],strokeColor:"#fdcb6e",desc:"Significant COVID-era mortality increase. Longest average distance to treatment center in Boston."},
+  jamaicaplain: {name:"Jamaica Plain", grade:"B-", gradeColor:"#00b894",overdoses2025:89, overdoses2015:64, narcanDist:"0.6 mi",treatDist:"2.0 mi",medianIncome:68400,pctUninsured:7,  pctMassHealth:28,narcanSites:4,treatCenters:3,trend:[64,70,76,82,87,91,92,91,89,87,89],          polygon:[[42.332,-71.095],[42.325,-71.110],[42.312,-71.120],[42.295,-71.120],[42.290,-71.108],[42.295,-71.095],[42.312,-71.090]],strokeColor:"#00b894",desc:"Notable COVID-era mortality increase per BPHC. Better resource distribution than southern neighborhoods."},
+  backbay:      {name:"Back Bay",      grade:"A-", gradeColor:"#00b894",overdoses2025:31, overdoses2015:28, narcanDist:"0.2 mi",treatDist:"0.8 mi",medianIncome:112000,pctUninsured:3, pctMassHealth:8, narcanSites:9,treatCenters:6,trend:[28,30,32,35,33,31,30,29,30,31,31],          polygon:[[42.360,-71.075],[42.358,-71.064],[42.347,-71.067],[42.348,-71.080]],               strokeColor:"rgba(240,236,228,.2)",desc:"Lowest mortality in Boston. Median income $112k vs Roxbury $32k. Same city, 1.5 miles apart."},
+  southboston:  {name:"South Boston",  grade:"B",  gradeColor:"#00b894",overdoses2025:78, overdoses2015:95, narcanDist:"0.5 mi",treatDist:"1.8 mi",medianIncome:82100,pctUninsured:5,  pctMassHealth:18,narcanSites:5,treatCenters:4,trend:[95,102,98,90,85,80,78,76,77,78,78],         polygon:[[42.350,-71.055],[42.345,-71.040],[42.327,-71.040],[42.325,-71.055],[42.332,-71.058]],strokeColor:"#00b894",desc:"Declining trend since 2017 peak. Gentrification shifted demographics. Relatively good resource access."},
+};
+const narcanSites=[{lat:42.3312,lng:-71.0801,name:"BPHC Narcan Program - Roxbury"},{lat:42.3350,lng:-71.0703,name:"Mass Ave Community Pharmacy"},{lat:42.3398,lng:-71.0721,name:"South End Health Center"},{lat:42.3188,lng:-71.0689,name:"Codman Square Health Center"},{lat:42.3750,lng:-71.0400,name:"East Boston Community Health"},{lat:42.3490,lng:-71.0820,name:"Back Bay Pharmacy"},{lat:42.3502,lng:-71.0720,name:"Boston Medical Center Pharmacy"},{lat:42.3100,lng:-71.1100,name:"Jamaica Plain Health Center"}];
+const treatCenters=[{lat:42.3355,lng:-71.0730,name:"Boston Medical Center OBOT",beds:45},{lat:42.3340,lng:-71.0810,name:"Roxbury Recovery Center",beds:28},{lat:42.3200,lng:-71.0700,name:"Codman Square Detox",beds:18},{lat:42.3640,lng:-71.0780,name:"Brigham & Women's AHOPE",beds:32},{lat:42.3100,lng:-71.1130,name:"JP Detox & Stabilization",beds:22},{lat:42.3490,lng:-71.0740,name:"Boston Health Care Homeless",beds:60}];
+
+const leafMap=L.map('the-map',{center:[42.3215,-71.0750],zoom:12});
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB',subdomains:'abcd',maxZoom:19}).addTo(leafMap);
+const polyLayers={};let curYr=2025,selNb=null;
+function getOD(nb,yr){return nb.trend[yr-2015]??nb.overdoses2025;}
+function drawNbhds(yr){
+  Object.values(polyLayers).forEach(l=>leafMap.removeLayer(l));Object.keys(polyLayers).forEach(k=>delete polyLayers[k]);
+  const togHeat=document.getElementById('tog-heat').checked;
+  Object.entries(neighborhoods).forEach(([key,nb])=>{
+    const od=getOD(nb,yr);
+    const alpha=togHeat?Math.min(0.05+(od/350)*.45,.5):0.04;
+    const poly=L.polygon(nb.polygon,{color:selNb===key?'#f0ece4':nb.strokeColor,weight:selNb===key?2.5:1,fillColor:`rgba(214,48,49,${alpha.toFixed(2)})`,fillOpacity:.9}).addTo(leafMap);
+    poly.bindTooltip(`<b style="color:#f0ece4">${nb.name}</b><br><span style="color:rgba(240,236,228,.6);font-size:11px">${od} overdose calls in ${yr}</span>`,{sticky:true,direction:'top'});
+    poly.on('mouseover',function(){if(selNb!==key)this.setStyle({weight:2,color:'rgba(240,236,228,.5)'});});
+    poly.on('mouseout', function(){if(selNb!==key)this.setStyle({weight:1,color:nb.strokeColor});});
+    poly.on('click',()=>showNbhd(key,yr));polyLayers[key]=poly;
+  });
+}
+const narcanLG=L.layerGroup();
+narcanSites.forEach(s=>{const ic=L.divIcon({html:`<div style="width:10px;height:10px;border-radius:50%;background:#00b894;border:2px solid rgba(0,184,148,.4);box-shadow:0 0 6px rgba(0,184,148,.6)"></div>`,iconSize:[10,10],iconAnchor:[5,5],className:''});L.marker([s.lat,s.lng],{icon:ic}).bindPopup(`<div style="font-size:13px;font-weight:700;color:#00b894;margin-bottom:5px">${s.name}</div><div style="font-size:12px;color:rgba(240,236,228,.6)">Narcan pickup site · Source: BPHC Naloxone Map</div>`).addTo(narcanLG);});
+narcanLG.addTo(leafMap);
+const treatLG=L.layerGroup();
+treatCenters.forEach(s=>{const r=Math.max(8,Math.min(18,s.beds/5));const ic=L.divIcon({html:`<div style="width:${r*2}px;height:${r*2}px;border-radius:50%;background:rgba(253,203,110,.15);border:2px solid #fdcb6e;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fdcb6e;font-weight:700">${s.beds}</div>`,iconSize:[r*2,r*2],iconAnchor:[r,r],className:''});L.marker([s.lat,s.lng],{icon:ic}).bindPopup(`<div style="font-size:13px;font-weight:700;color:#fdcb6e;margin-bottom:5px">${s.name}</div><div style="font-size:12px;color:rgba(240,236,228,.6)">Capacity: <span style="color:#f0ece4;font-weight:600">${s.beds} beds</span></div>`).addTo(treatLG);});
+treatLG.addTo(leafMap);
+const incomeLG=L.layerGroup();
+Object.entries(neighborhoods).forEach(([,nb])=>{const t=(nb.medianIncome-30000)/(115000-30000);L.polygon(nb.polygon,{color:'rgba(162,155,254,.4)',weight:.5,fillColor:`rgba(162,155,254,${(0.05+t*.35).toFixed(2)})`,fillOpacity:.9}).bindTooltip(`${nb.name}: $${nb.medianIncome.toLocaleString()} median income · Census ACS 2023`,{sticky:true}).addTo(incomeLG);});
+document.getElementById('tog-narcan').addEventListener('change',e=>{e.target.checked?narcanLG.addTo(leafMap):leafMap.removeLayer(narcanLG);});
+document.getElementById('tog-treat').addEventListener('change', e=>{e.target.checked?treatLG.addTo(leafMap): leafMap.removeLayer(treatLG);});
+document.getElementById('tog-income').addEventListener('change',e=>{e.target.checked?incomeLG.addTo(leafMap):leafMap.removeLayer(incomeLG);});
+document.getElementById('tog-heat').addEventListener('change', ()=>drawNbhds(curYr));
+const yrSlider=document.getElementById('yr-slider');
+yrSlider.addEventListener('input',()=>{curYr=parseInt(yrSlider.value);document.getElementById('yr-disp').textContent=curYr;drawNbhds(curYr);if(selNb)showNbhd(selNb,curYr);});
+let autoInt=null;
+document.getElementById('auto-play').addEventListener('click',()=>{
+  if(autoInt){clearInterval(autoInt);autoInt=null;document.getElementById('auto-play').textContent='▶ Play';}
+  else{let y=parseInt(yrSlider.value);if(y>=2025)y=2015;document.getElementById('auto-play').textContent='■ Stop';
+    autoInt=setInterval(()=>{y++;if(y>2025){clearInterval(autoInt);autoInt=null;document.getElementById('auto-play').textContent='▶ Play';return;}yrSlider.value=y;curYr=y;document.getElementById('yr-disp').textContent=y;drawNbhds(y);if(selNb)showNbhd(selNb,y);},800);}
+});
+function showNbhd(key,yr){
+  selNb=key;drawNbhds(yr);const nb=neighborhoods[key];const od=getOD(nb,yr);const chg=od-nb.overdoses2015;const chgPct=Math.round((chg/nb.overdoses2015)*100);
+  const dn=parseFloat(nb.narcanDist),dt=parseFloat(nb.treatDist);
+  const dnC=dn<.5?'close':dn<1?'far':'vfar',dtC=dt<1.5?'close':dt<3?'far':'vfar';
+  document.getElementById('sb-prompt').style.display='none';const panel=document.getElementById('nb-detail');panel.style.display='block';
+  panel.innerHTML=`<div class="nb-name">${nb.name}</div><div class="nb-sub">${nb.desc}</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div class="grade-badge" style="background:${nb.gradeColor}20;color:${nb.gradeColor}">${nb.grade}</div>
+      <div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Resource Access</div>
+      <div style="font-size:12px;color:rgba(240,236,228,.6);margin-top:2px">${nb.grade.startsWith('A')?'Good access to recovery resources':nb.grade.startsWith('B')?'Moderate access — gaps exist':nb.grade.startsWith('C')?'Limited access — high need':'Severe resource desert'}</div></div>
+    </div>
+    <div class="sgrid">
+      <div class="scard"><div class="slbl">Overdoses ${yr}</div><div class="sval red">${od}</div></div>
+      <div class="scard"><div class="slbl">vs 2015</div><div class="sval ${chg>0?'red':'teal'}">${chg>0?'+':''}${chgPct}%</div></div>
+      <div class="scard"><div class="slbl">Narcan sites</div><div class="sval teal">${nb.narcanSites}</div></div>
+      <div class="scard"><div class="slbl">Treatment beds</div><div class="sval amb">${nb.treatCenters}</div></div>
+    </div>
+    <div class="sec-title">Trend 2015–2025</div>
+    <svg id="nb-trend-svg" style="width:100%;display:block;height:130px"></svg>
+    <div class="sec-title">Resource Distance</div>
+    <div class="res-row"><span class="rl">&#x1F7E2; Nearest Narcan site</span><span class="rv ${dnC}">${nb.narcanDist}</span></div>
+    <div class="res-row"><span class="rl">&#x1F7E1; Nearest treatment bed</span><span class="rv ${dtC}">${nb.treatDist}</span></div>
+    <div class="sec-title">Demographics · Census ACS 2023</div>
+    <div class="res-row"><span class="rl">Median household income</span><span class="rv" style="color:var(--purple)">$${nb.medianIncome.toLocaleString()}</span></div>
+    <div class="res-row"><span class="rl">% on MassHealth</span><span class="rv" style="color:rgba(240,236,228,.7)">${nb.pctMassHealth}%</span></div>
+    <div class="res-row"><span class="rl">% uninsured</span><span class="rv ${nb.pctUninsured>12?'vfar':'close'}">${nb.pctUninsured}%</span></div>
+    <div class="iyh-box"><strong>If you were here</strong> in ${nb.name}, the nearest Narcan is <strong>${nb.narcanDist}</strong> away and the nearest treatment center is <strong>${nb.treatDist}</strong> away.${dt>3?' That is over a 45-minute bus ride without a car.':''}</div>
+    <div class="data-src">Sources: BPHC Health of Boston 2024 · BPHC Naloxone Map · Census ACS 2023 · SAMHSA Treatment Locator</div>`;
+  drawNbTrend(nb,yr);
+}
+function drawNbTrend(nb,selYr){
+  const svg=d3.select('#nb-trend-svg');svg.selectAll('*').remove();
+  const W=document.getElementById('sidebar-body').clientWidth-36||290,H=130,m={top:10,right:10,bottom:24,left:30};
+  const w=W-m.left-m.right,h=H-m.top-m.bottom;
+  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('width','100%').attr('height',H);
+  const g=svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x=d3.scaleLinear([2015,2025],[0,w]),y=d3.scaleLinear([d3.min(nb.trend)*.85,d3.max(nb.trend)*1.1],[h,0]);
+  y.ticks(4).forEach(t=>g.append('line').attr('x1',0).attr('x2',w).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','rgba(240,236,228,.05)').attr('stroke-width',1));
+  g.append('path').datum(nb.trend).attr('d',d3.area().x((_,i)=>x(2015+i)).y0(h).y1(d=>y(d)).curve(d3.curveCatmullRom)).attr('fill','rgba(214,48,49,.08)');
+  const lp=g.append('path').datum(nb.trend).attr('d',d3.line().x((_,i)=>x(2015+i)).y(d=>y(d)).curve(d3.curveCatmullRom)).attr('fill','none').attr('stroke','#d63031').attr('stroke-width',2);
+  const len=lp.node().getTotalLength();lp.attr('stroke-dasharray',len).attr('stroke-dashoffset',len).transition().duration(700).ease(d3.easeQuadOut).attr('stroke-dashoffset',0);
+  // interactive hover overlay
+  g.selectAll('.trend-dot').data(nb.trend).enter().append('circle').attr('class','trend-dot')
+    .attr('cx',(_,i)=>x(2015+i)).attr('cy',d=>y(d)).attr('r',4).attr('fill','#d63031')
+    .attr('stroke','var(--panel)').attr('stroke-width',1.5).attr('opacity',0)
+    .on('mouseover',function(event,d){d3.select(this).attr('opacity',1);showTip(`<span style="color:var(--muted);font-size:10px">${2015+nb.trend.indexOf(d)}</span><br><b style="color:#d63031">${d}</b> overdose calls`,event);})
+    .on('mousemove',moveTip).on('mouseout',function(){d3.select(this).attr('opacity',0);hideTip();});
+  // hover rect for whole area
+  g.append('rect').attr('width',w).attr('height',h).attr('fill','transparent')
+    .on('mousemove',function(event){
+      const [mx]=d3.pointer(event,this);const yr=Math.round(x.invert(mx));
+      const idx=Math.max(0,Math.min(10,yr-2015));
+      g.selectAll('.trend-dot').attr('opacity',(_,i)=>i===idx?1:0);
+      showTip(`<span style="color:var(--muted);font-size:10px">${2015+idx}</span><br><b style="color:#d63031">${nb.trend[idx]}</b> overdose calls`,event);
+    }).on('mouseout',()=>{g.selectAll('.trend-dot').attr('opacity',0);hideTip();});
+  const si2=selYr-2015;
+  g.append('circle').attr('cx',x(selYr)).attr('cy',y(nb.trend[si2])).attr('r',5).attr('fill','#d63031').attr('stroke','#f0ece4').attr('stroke-width',2);
+  g.append('text').attr('x',x(selYr)).attr('y',y(nb.trend[si2])-10).attr('text-anchor','middle').attr('font-size',10).attr('fill','#f0ece4').text(nb.trend[si2]);
+  [2015,2018,2021,2025].forEach(yr2=>g.append('text').attr('x',x(yr2)).attr('y',h+16).attr('text-anchor','middle').attr('font-size',9).attr('fill','rgba(240,236,228,.35)').text(yr2));
+  y.ticks(3).forEach(t=>g.append('text').attr('x',-4).attr('y',y(t)+4).attr('text-anchor','end').attr('font-size',9).attr('fill','rgba(240,236,228,.35)').text(t));
+}
+drawNbhds(2025);
+
+// ═══════════════════════════════════════════════════════════════
+// CH3 CHARTS — triggered by IntersectionObserver
+// ═══════════════════════════════════════════════════════════════
+new IntersectionObserver((entries,obs)=>{
+  if(entries[0].isIntersecting){buildMALine();buildEMSBars();buildHospChart();buildSparks();buildChoro();obs.disconnect();}
+},{threshold:.05}).observe(document.getElementById('ch3'));
+
+// CHART A: MA statewide opioid deaths 2015-2024 — INTERACTIVE
+function buildMALine(){
+  const data = OVERDOSE_DATA.map(d=>({yr:d.year,deaths:d.deaths}));
+  const el=document.getElementById('ma-line-svg');
+  const W=el.parentElement.clientWidth-44||400,H=200,m={top:14,right:14,bottom:30,left:50};
+  const w=W-m.left-m.right,h=H-m.top-m.bottom;
+  const svg=d3.select('#ma-line-svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
+  svg.selectAll('*').remove();
+  const g=svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x=d3.scaleLinear().domain(d3.extent(data,d=>d.yr)).range([0,w]);
+  const y=d3.scaleLinear().domain([0,d3.max(data,d=>d.deaths)+300]).range([h,0]);
+  y.ticks(5).forEach(t=>g.append('line').attr('x1',0).attr('x2',w).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','rgba(255,255,255,.05)'));
+  g.append('g').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).tickFormat(d3.format('d')).ticks(5));
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d=>d>=1000?(d/1000).toFixed(1)+'k':d));
+  g.append('path').datum(data).attr('fill','rgba(214,48,49,.09)').attr('d',d3.area().x(d=>x(d.yr)).y0(h).y1(d=>y(d.deaths)).curve(d3.curveMonotoneX));
+  const path=g.append('path').datum(data).attr('fill','none').attr('stroke','#d63031').attr('stroke-width',2.5)
+    .attr('d',d3.line().x(d=>x(d.yr)).y(d=>y(d.deaths)).curve(d3.curveMonotoneX));
+  const len=path.node().getTotalLength();
+  path.attr('stroke-dasharray',len).attr('stroke-dashoffset',len).transition().duration(1800).attr('stroke-dashoffset',0);
+  // interactive dots
+  g.selectAll('.dot').data(data).enter().append('circle').attr('class','dot')
+    .attr('cx',d=>x(d.yr)).attr('cy',d=>y(d.deaths)).attr('r',5)
+    .attr('fill',d=>d.yr===2024?'#00b894':'#d63031').attr('stroke','#f0ece4').attr('stroke-width',1.5)
+    .style('cursor','pointer')
+    .on('mouseover',function(event,d){
+      d3.select(this).transition().duration(100).attr('r',8);
+      showTip(`<span style="color:var(--muted);font-size:10px">${d.yr}</span><br><b style="color:${d.yr===2024?'#00b894':'#d63031'}">${d.deaths.toLocaleString()}</b> deaths<br><span style="color:var(--muted);font-size:10px">${d.yr===2024?'&#x25BC; Record decline':''}${d.yr===2022?'&#x25B2; Record high':''}</span>`,event);
+    })
+    .on('mousemove',moveTip)
+    .on('mouseout',function(){d3.select(this).transition().duration(100).attr('r',5);hideTip();});
+  // year labels for 2022 peak and 2024 drop
+  [{yr:2022,label:'Record',color:'#d63031'},{yr:2024,label:'Lowest since 2015',color:'#00b894'}].forEach(({yr,label,color})=>{
+    const d=data.find(x=>x.yr===yr);if(!d)return;
+    g.append('text').attr('x',x(yr)).attr('y',y(d.deaths)-12).attr('text-anchor','middle').attr('font-size',8).attr('fill',color).attr('font-family','DM Mono,monospace').text(label);
+  });
+}
+
+// CHART B: EMS incidents vs Narcan — INTERACTIVE grouped bars
+function buildEMSBars(){
+  const data = EMS_DATA;
+  const el=document.getElementById('ems-bar-svg');
+  const W=el.parentElement.clientWidth-44||400,H=200,m={top:14,right:14,bottom:30,left:52};
+  const w=W-m.left-m.right,h=H-m.top-m.bottom;
+  const svg=d3.select('#ems-bar-svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
+  svg.selectAll('*').remove();
+  const g=svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x0=d3.scaleBand().domain(data.map(d=>d.year)).range([0,w]).padding(.22);
+  const x1=d3.scaleBand().domain(['ems','narcan']).range([0,x0.bandwidth()]).padding(.08);
+  const y=d3.scaleLinear().domain([0,d3.max(data,d=>Math.max(d.ems,d.narcan))+3000]).range([h,0]);
+  y.ticks(5).forEach(t=>g.append('line').attr('x1',0).attr('x2',w).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','rgba(255,255,255,.05)'));
+  g.append('g').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x0).tickFormat(d=>String(d).slice(2)));
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d=>d>=1000?(d/1000)+'k':d));
+  // legend
+  const leg=g.append('g').attr('transform',`translate(${w-110},0)`);
+  [{c:'#d63031',l:'EMS incidents'},{c:'#00b894',l:'Narcan doses'}].forEach(({c,l},i)=>{
+    leg.append('rect').attr('x',0).attr('y',i*14).attr('width',8).attr('height',8).attr('fill',c).attr('rx',1);
+    leg.append('text').attr('x',11).attr('y',i*14+7).attr('font-size',8).attr('fill','rgba(240,236,228,.4)').attr('font-family','DM Mono,monospace').text(l);
+  });
+  const grp=g.selectAll('.grp').data(data).enter().append('g').attr('transform',d=>`translate(${x0(d.year)},0)`);
+  // EMS bars
+  grp.append('rect').attr('x',x1('ems')).attr('width',x1.bandwidth()).attr('y',h).attr('height',0).attr('fill','#d63031').attr('rx',2)
+    .transition().duration(1200).delay((_,i)=>i*60).attr('y',d=>y(d.ems)).attr('height',d=>h-y(d.ems));
+  // Narcan bars
+  grp.append('rect').attr('x',x1('narcan')).attr('width',x1.bandwidth()).attr('y',h).attr('height',0).attr('fill','#00b894').attr('rx',2)
+    .transition().duration(1200).delay((_,i)=>i*60+120).attr('y',d=>y(d.narcan)).attr('height',d=>h-y(d.narcan));
+  // hover overlay per group (transparent wide rect)
+  grp.append('rect').attr('x',-2).attr('width',x0.bandwidth()+4).attr('height',h).attr('fill','transparent').style('cursor','pointer')
+    .on('mouseover',function(event,d){
+      showTip(`<span style="color:var(--muted);font-size:10px">${d.year}</span><br><b style="color:#d63031">${d.ems.toLocaleString()}</b> EMS calls<br><b style="color:#00b894">${d.narcan.toLocaleString()}</b> Narcan doses`,event);
+    }).on('mousemove',moveTip).on('mouseout',hideTip);
+}
+
+// CHART C: Hospital encounters — INTERACTIVE
+function buildHospChart(){
+  const data=[
+    {yr:2017,overall:421.7,alcohol:302.2,drug:154.8},
+    {yr:2018,overall:389.2,alcohol:262.2,drug:157.9},
+    {yr:2019,overall:394.6,alcohol:269.5,drug:153.9},
+    {yr:2020,overall:405.1,alcohol:239.9,drug:203.3},
+    {yr:2021,overall:404.8,alcohol:247.9,drug:198.2}
+  ];
+  const el=document.getElementById('hosp-svg');
+  const W=el.parentElement.clientWidth-44||400,H=200,m={top:14,right:50,bottom:30,left:46};
+  const w=W-m.left-m.right,h=H-m.top-m.bottom;
+  const svg=d3.select('#hosp-svg').attr('viewBox',`0 0 ${W} ${H}`).attr('height',H);
+  svg.selectAll('*').remove();
+  const g=svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x=d3.scaleBand().domain(data.map(d=>d.yr)).range([0,w]).padding(.3);
+  const y=d3.scaleLinear([0,470],[h,0]);
+  y.ticks(5).forEach(t=>g.append('line').attr('x1',0).attr('x2',w).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','rgba(255,255,255,.05)').attr('stroke-width',1));
+  g.append('g').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).tickSize(0)).select('.domain').remove();
+  g.selectAll('.tick text').attr('dy',14);
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickSize(-w)).select('.domain').remove();
+  const colors={overall:'rgba(240,236,228,.5)',alcohol:'#fdcb6e',drug:'#d63031'};
+  const labels={overall:'Overall',alcohol:'Alcohol',drug:'Drug'};
+  ['overall','alcohol','drug'].forEach(key=>{
+    const lp=g.append('path').datum(data).attr('d',d3.line().x(d=>x(d.yr)+x.bandwidth()/2).y(d=>y(d[key])).curve(d3.curveMonotoneX)).attr('fill','none').attr('stroke',colors[key]).attr('stroke-width',key==='overall'?1.5:2);
+    if(key==='drug'){const len=lp.node().getTotalLength();lp.attr('stroke-dasharray',len).attr('stroke-dashoffset',len).transition().duration(1000).ease(d3.easeQuadOut).attr('stroke-dashoffset',0);}
+    g.selectAll(`.d-${key}`).data(data).enter().append('circle').attr('class',`d-${key}`)
+      .attr('cx',d=>x(d.yr)+x.bandwidth()/2).attr('cy',d=>y(d[key])).attr('r',4)
+      .attr('fill',colors[key]).attr('stroke','var(--panel)').attr('stroke-width',1.5)
+      .style('cursor','pointer')
+      .on('mouseover',function(event,d){
+        d3.select(this).transition().duration(100).attr('r',7);
+        showTip(`<span style="color:var(--muted);font-size:10px">${d.yr} · ${labels[key]}</span><br><b style="color:${colors[key]}">${d[key]}</b> per 10k residents`,event);
+      }).on('mousemove',moveTip).on('mouseout',function(){d3.select(this).transition().duration(100).attr('r',4);hideTip();});
+    const last=data[data.length-1];
+    g.append('text').attr('x',x(last.yr)+x.bandwidth()/2+8).attr('y',y(last[key])+4).attr('font-size',8).attr('fill',colors[key]).attr('font-family','DM Mono,monospace').text(labels[key]);
+  });
+}
+
+// CHART D: Sparklines with hover tooltip
+function buildSparks(){
+  const nbs=[
+    {n:'Roxbury',    c:'#d63031',pts:[22,18,14,10,8,7,8],  t:'highest in Boston'},
+    {n:'South End',  c:'#e67e22',pts:[22,19,15,11,9,8,9],  t:'Methadone Mile'},
+    {n:'Dorchester', c:'#74b9ff',pts:[22,20,17,14,10,9,10],t:'COVID spike'},
+    {n:'Mattapan',   c:'#a29bfe',pts:[22,20,18,14,11,10,11],t:'largest increase'},
+    {n:"Jamaica P.", c:'#fdcb6e',pts:[22,20,18,15,13,12,13],t:'notable rise'},
+    {n:'Back Bay',   c:'#00b894',pts:[22,21,21,21,21,21,21],t:'consistently low'},
+  ];
+  const yrs=[2017,2018,2019,2020,2021,2022,'22'];
+  document.getElementById('sparks').innerHTML=nbs.map(nb=>{
+    const polyPts=nb.pts.map((v,i)=>`${i*(32/6)},${v}`).join(' ');
+    const labels=nb.pts.map((v,i)=>`<title>${yrs[i]}: rate ${(28-v).toFixed(0)} per 100k</title>`);
+    return `<div class="spk" title="${nb.n}: ${nb.t}"><div class="spk-n">${nb.n}</div><svg viewBox="0 0 32 26" preserveAspectRatio="none"><polyline points="${polyPts}" fill="none" stroke="${nb.c}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="spk-t" style="color:${nb.c}">&#x2191; ${nb.t}</div></div>`;
+  }).join('');
+}
+
+// Choropleth with hover
+function buildChoro(){
+  const cells=[
+    {n:'Roxbury',   bg:'#F7C1C1',tc:'#A32D2D',v:'$32k',od:'Highest OD rate'},
+    {n:'S. End',    bg:'#F0CEAA',tc:'#854F0B',v:'$71k',od:'2nd highest OD rate'},
+    {n:'Back Bay',  bg:'#C0DD97',tc:'#3B6D11',v:'$112k',od:'Lowest OD rate'},
+    {n:'Dorchester',bg:'#F7BCBC',tc:'#A32D2D',v:'$44k',od:'High OD rate'},
+    {n:'Mattapan',  bg:'#F7C1C1',tc:'#A32D2D',v:'$41k',od:'High OD rate'},
+    {n:"Jamaica P.",bg:'#E8DCA0',tc:'#5A4A0A',v:'$68k',od:'Moderate OD rate'},
+  ];
+  document.getElementById('choro').innerHTML=cells.map(c=>`<div class="choro-cell" style="background:${c.bg}22;border:.5px solid ${c.bg}55" title="${c.n}: ${c.v} median income · ${c.od}"><div class="cn" style="color:${c.tc}">${c.n}</div><div class="cv" style="color:${c.tc}99">${c.v}</div></div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CH4 HOPE — fully interactive Narcan bar chart
+// ═══════════════════════════════════════════════════════════════
+new IntersectionObserver((entries,obs)=>{
+  if(entries[0].isIntersecting){buildHopeBars();obs.disconnect();}
+},{threshold:.05}).observe(document.getElementById('ch4'));
+
+function buildHopeBars(){
+  const data = NARCAN_DATA;
+  const svg=d3.select('#hope-bar-svg');
+  svg.selectAll('*').remove();
+  const W=820,H=160,m={top:10,right:10,bottom:30,left:50};
+  const w=W-m.left-m.right,h=H-m.top-m.bottom;
+  svg.attr('viewBox',`0 0 ${W} ${H}`);
+  const g=svg.append('g').attr('transform',`translate(${m.left},${m.top})`);
+  const x=d3.scaleBand().domain(data.map(d=>d.year)).range([0,w]).padding(.2);
+  const y=d3.scaleLinear().domain([0,d3.max(data,d=>d.doses)+3000]).range([h,0]);
+  y.ticks(4).forEach(t=>g.append('line').attr('x1',0).attr('x2',w).attr('y1',y(t)).attr('y2',y(t)).attr('stroke','rgba(255,255,255,.05)'));
+  g.append('g').attr('transform',`translate(0,${h})`).call(d3.axisBottom(x).tickFormat(d=>String(d).slice(2)));
+  g.append('g').call(d3.axisLeft(y).ticks(4).tickFormat(d=>d>=1000?(d/1000).toFixed(0)+'k':d));
+  const bars=g.selectAll('rect').data(data).enter().append('rect')
+    .attr('x',d=>x(d.year)).attr('width',x.bandwidth()).attr('y',h).attr('height',0)
+    .attr('fill','#00b894').attr('rx',3).style('cursor','pointer')
+    .on('mouseover',function(event,d){
+      d3.select(this).transition().duration(100).attr('fill','#55efc4');
+      showTip(`<span style="color:var(--muted);font-size:10px">${d.year}</span><br><b style="color:#00b894">${d.doses.toLocaleString()}</b> doses distributed`,event);
+    })
+    .on('mousemove',moveTip)
+    .on('mouseout',function(){d3.select(this).transition().duration(100).attr('fill','#00b894');hideTip();});
+  bars.transition().duration(1400).delay((_,i)=>i*80).attr('y',d=>y(d.doses)).attr('height',d=>h-y(d.doses));
+  // value labels on bars
+  g.selectAll('.bar-lbl').data(data).enter().append('text').attr('class','bar-lbl')
+    .attr('x',d=>x(d.year)+x.bandwidth()/2).attr('y',d=>y(d.doses)-4).attr('text-anchor','middle')
+    .attr('font-size',7).attr('fill','rgba(0,184,148,.6)').attr('font-family','DM Mono,monospace')
+    .text(d=>d.doses>=1000?(d.doses/1000).toFixed(0)+'k':d.doses)
+    .attr('opacity',0).transition().duration(1400).delay((_,i)=>i*80+600).attr('opacity',1);
+}
+
+// Counter
+let counterDone=false;
+new IntersectionObserver(entries=>{
+  if(entries[0].isIntersecting&&!counterDone){
+    counterDone=true;document.getElementById('ch4').classList.add('lit');
+    const el=document.getElementById('survivor-counter');let v=10000;const target=14382;
+    const step=()=>{v=Math.min(v+44,target);el.textContent=v.toLocaleString();if(v<target)requestAnimationFrame(step);};step();
+  }
+},{threshold:.35}).observe(document.getElementById('ch4'));
+</script>
+</body>
+</html>
